@@ -50,9 +50,11 @@ describe("ChatSidebarPanel edge", () => {
     const grip = screen.getByRole("separator", { name: "调整侧栏宽度" });
     fireEvent.pointerDown(grip, { button: 0, pointerId: 1, clientX: 40 });
     expect(onSidebarResizeStart).toHaveBeenCalledTimes(1);
+    // 收起/展开按钮已挪到会话标题栏（chatTitleSidebarToggle）；边缘只保留
+    // 竖线与拖宽把手，避免遮住会话搜索框。
     expect(
-      screen.getByRole("button", { name: "收起对话历史" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "收起对话历史" }),
+    ).not.toBeInTheDocument();
   });
 
   it("列表收起时不提供展开按钮", () => {

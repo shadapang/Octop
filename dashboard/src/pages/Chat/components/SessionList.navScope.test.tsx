@@ -17,6 +17,18 @@ vi.mock("../../Settings/AdvancedSettings/BridgeSettings", () => ({
   default: ({ createOnly }: { createOnly?: boolean }) =>
     createOnly ? <div role="dialog" aria-label="cloud-drawer" /> : null,
 }));
+// Schema v27: pin/order comes from the server via AgentContext, not
+// localStorage. The nav-scope tests render SessionList without a provider,
+// so project the pinned set the same way the context would.
+vi.mock("../../../hooks/useListOrder", () => ({
+  useListOrder: () => ({
+    state: { pinned: ["local-expert"], order: [] },
+    loading: false,
+    pending: false,
+    write: vi.fn(),
+    togglePin: vi.fn(),
+  }),
+}));
 import type { OctopAgent } from "../../../context/AgentContext";
 import { octopThreadsApi } from "../../../api/modules/octopThreads";
 import MinimalAgentSessionNav from "./MinimalAgentSessionNav";

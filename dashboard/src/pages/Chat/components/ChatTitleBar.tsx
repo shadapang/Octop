@@ -5,6 +5,8 @@ import type { MenuProps } from "antd";
 import { useTranslation } from "react-i18next";
 import {
   MoreVertical,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Pin,
@@ -42,6 +44,10 @@ interface ChatTitleBarProps {
   forkDisabled?: boolean;
   forkDisabledHint?: string;
   isTeam?: boolean;
+  /** Whether the chat history rail is currently open; picks the icon. */
+  sidebarOpen?: boolean;
+  /** Toggles the chat history rail. */
+  onToggleSidebar?: () => void;
   agent?: {
     bridge?: boolean | null;
     bridge_connection_name?: string | null;
@@ -102,6 +108,8 @@ export default function ChatTitleBar({
   forkDisabled,
   forkDisabledHint,
   isTeam = false,
+  sidebarOpen = true,
+  onToggleSidebar,
   agent = null,
   sideSlot = null,
 }: ChatTitleBarProps) {
@@ -231,6 +239,29 @@ export default function ChatTitleBar({
   return (
     <div className={styles.chatTitleBar}>
       <div className={styles.chatTitleLeft}>
+        {onToggleSidebar ? (
+          <button
+            type="button"
+            className={styles.chatTitleSidebarToggle}
+            onClick={onToggleSidebar}
+            aria-label={
+              sidebarOpen
+                ? t("layout.collapsePanel", "收起面板")
+                : t("layout.expandPanel", "展开面板")
+            }
+            title={
+              sidebarOpen
+                ? t("layout.collapsePanel", "收起面板")
+                : t("layout.expandPanel", "展开面板")
+            }
+          >
+            {sidebarOpen ? (
+              <PanelLeftClose size={14} strokeWidth={2} aria-hidden />
+            ) : (
+              <PanelLeftOpen size={14} strokeWidth={2} aria-hidden />
+            )}
+          </button>
+        ) : null}
         <SessionChannelIcon
           channelType={session.channelType}
           size={13}

@@ -284,6 +284,45 @@
   margin-inline-end: 0;
 }
 
+/* Chat history rail toggle. Lives in the conversation header rather than
+   straddling the rail edge: the rail and the conversation meet with no
+   gutter, so an edge chip would cover the search box or the app-nav logo.
+   Same 24px box / radius / hover as its neighbours, so it reads as part of
+   the toolbar. Always visible — it is the only way back to a collapsed rail. */
+.chatTitleSidebarToggle {
+  position: static;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fn-text-secondary);
+  cursor: pointer;
+  transition:
+    color var(--fn-transition-fast, 0.15s ease),
+    background var(--fn-transition-fast, 0.15s ease);
+
+  &:hover:not(:disabled) {
+    color: var(--fn-text-primary);
+    background: var(--fn-bg-secondary);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--fn-color-brand);
+    outline-offset: 1px;
+  }
+}
+
 .chatTitleEditBtn {
   position: static;
   flex-shrink: 0;

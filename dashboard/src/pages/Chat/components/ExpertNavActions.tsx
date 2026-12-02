@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Dropdown } from "antd";
 import type { MenuProps } from "antd";
 import {
+  ArrowDown,
+  ArrowUp,
   Eye,
   EyeOff,
   MessageSquarePlus,
@@ -33,6 +35,8 @@ export default function ExpertNavActions({
   editingTeam = false,
   onHide,
   onUnhide,
+  onMoveUp,
+  onMoveDown,
 }: {
   variant: "classic" | "minimal";
   pinned: boolean;
@@ -43,6 +47,9 @@ export default function ExpertNavActions({
   editingTeam?: boolean;
   onHide?: () => void;
   onUnhide?: () => void;
+  /** Manual ordering (schema v27). Omitted when ordering is disabled. */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }) {
   const { t } = useTranslation();
   const moreClass =
@@ -62,6 +69,28 @@ export default function ExpertNavActions({
       },
     },
   ];
+  if (onMoveUp) {
+    items.push({
+      key: "moveUp",
+      icon: <ArrowUp size={14} />,
+      label: t("chat.moveUp"),
+      onClick: ({ domEvent }) => {
+        domEvent.stopPropagation();
+        onMoveUp();
+      },
+    });
+  }
+  if (onMoveDown) {
+    items.push({
+      key: "moveDown",
+      icon: <ArrowDown size={14} />,
+      label: t("chat.moveDown"),
+      onClick: ({ domEvent }) => {
+        domEvent.stopPropagation();
+        onMoveDown();
+      },
+    });
+  }
   if (onEdit) {
     items.push({
       key: "edit",

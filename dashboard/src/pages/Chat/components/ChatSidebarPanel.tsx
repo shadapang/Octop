@@ -192,6 +192,7 @@ export default function ChatSidebarPanel({
           onToggle={handleRailToggle}
           side="end"
           showLine
+          showToggle={false}
           placement="center"
           className={styles.chatRailEdgeOpen}
           label={historyLabel}

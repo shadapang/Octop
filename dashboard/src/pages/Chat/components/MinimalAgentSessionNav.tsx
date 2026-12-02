@@ -31,11 +31,10 @@ import { onSessionEvent } from "../hooks/chatStore";
 import { useExpertSessionCatalog } from "../hooks/useExpertSessionCatalog";
 import { useHiddenSharedExperts } from "../hooks/useHiddenSharedExperts";
 import HiddenExpertsToggle from "./HiddenExpertsToggle";
-import { useExpertSort } from "../hooks/useExpertSort";
 import { useChatNavDrawers } from "./ChatNavDrawers";
-import { usePinnedExperts } from "../hooks/usePinnedExperts";
+import { useListOrder } from "../../../hooks/useListOrder";
+import { applyListOrder, moveIdBy } from "../../../utils/listOrder";
 import { useSessionWorkIds } from "../hooks/useSessionWorkIds";
-import { sortExpertsByPin } from "../utils/pinnedExpertsPrefs";
 import {
   initialChatNavScope,
   matchesChatNavScope,
@@ -46,7 +45,6 @@ import ChatNavScopeTabs, {
   ChatNavCreateButton,
   ChatNavScopeEmpty,
 } from "./ChatNavScopeTabs";
-import ExpertSortMenu from "./ExpertSortMenu";
 import {
   expertVisibleInNavSearch,
   matchesNavQuery,
@@ -407,24 +405,34 @@ export default function MinimalAgentSessionNav({
       agents.find((agent) => agent.agent_id === activeAgentId),
     ),
   );
-  const { pinnedIds, isPinned, togglePin } = usePinnedExperts();
-  const { mode: sortMode, setMode: setSortMode } = useExpertSort();
+  // Schema v27: per-user pin + manual order, server-side (cross-device).
+  const { state: listOrder, write: writeListOrder, togglePin } = useListOrder();
   const navCreate = useChatNavDrawers();
   const { filterVisible, pickHidden, hide, unhide, canHide } =
     useHiddenSharedExperts();
+  const orderedVisible = useMemo(
+    () => applyListOrder(filterVisible(agents), listOrder, (a) => a.agent_id),
+    [agents, filterVisible, listOrder],
+  );
+  const moveAgentBy = useCallback(
+    (agentId: string, delta: number) => {
+      const seq = orderedVisible.map((a) => a.agent_id);
+      const next = moveIdBy(seq, agentId, delta);
+      if (next) void writeListOrder({ ...listOrder, order: next });
+    },
+    [orderedVisible, listOrder, writeListOrder],
+  );
   const hiddenAgents = useMemo(
     () =>
-      sortExpertsByPin(pickHidden(agents), pinnedIds, sortMode).filter(
+      applyListOrder(pickHidden(agents), listOrder, (a) => a.agent_id).filter(
         (agent) => matchesChatNavScope(agent, navScope),
       ),
-    [agents, pickHidden, pinnedIds, navScope, sortMode],
+    [agents, pickHidden, listOrder, navScope],
   );
-  const sortedAgents = useMemo(() => {
-    const visible = filterVisible(agents);
-    return sortExpertsByPin(visible, pinnedIds, sortMode).filter((agent) =>
-      matchesChatNavScope(agent, navScope),
-    );
-  }, [agents, filterVisible, pinnedIds, navScope, sortMode]);
+  const sortedAgents = useMemo(
+    () => orderedVisible.filter((agent) => matchesChatNavScope(agent, navScope)),
+    [orderedVisible, navScope],
+  );
   const searching = searchQuery.trim().length > 0;
   const catalog = useExpertSessionCatalog(sortedAgents, searching);
   const visibleAgents = useMemo(() => {
@@ -757,7 +765,6 @@ export default function MinimalAgentSessionNav({
           scope={navScope}
           onCreate={() => navCreate.open(navScope)}
         />
-        <ExpertSortMenu mode={sortMode} onChange={setSortMode} />
       </div>
       {navCreate.drawers}
       {visibleAgents.length === 0 &&
@@ -845,7 +852,9 @@ export default function MinimalAgentSessionNav({
                     className={styles.minimalAgentName}
                   />
                   <ExpertOwnerShareFlag agent={agent} />
-                  <ExpertPinMark pinned={isPinned(agent.agent_id)} />
+                  <ExpertPinMark
+                    pinned={listOrder.pinned.includes(agent.agent_id)}
+                  />
                   <TeamChatBadge agent={agent} compact />
                   <RemoteExpertHint agent={agent} compact />
                 </span>
@@ -858,8 +867,14 @@ export default function MinimalAgentSessionNav({
               />
               <ExpertNavActions
                 variant="minimal"
-                pinned={isPinned(agent.agent_id)}
-                onTogglePin={() => togglePin(agent.agent_id)}
+                pinned={listOrder.pinned.includes(agent.agent_id)}
+                onTogglePin={() => void togglePin(agent.agent_id)}
+                onMoveUp={
+                  !searching ? () => moveAgentBy(agent.agent_id, -1) : undefined
+                }
+                onMoveDown={
+                  !searching ? () => moveAgentBy(agent.agent_id, 1) : undefined
+                }
                 onNewChat={() => onNewChat(agent.agent_id)}
                 onEdit={
                   canEditExpertFromChat(agent)

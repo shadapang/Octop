@@ -41,6 +41,7 @@ from octop.infra.db.repos.trajectory_events import TrajectoryEventRepo
 from octop.infra.db.repos.usage import UsageRepo
 from octop.infra.db.repos.user_group_members import UserGroupMemberRepo
 from octop.infra.db.repos.user_groups import UserGroupRepo
+from octop.infra.db.repos.user_agent_prefs import UserAgentPrefRepo
 from octop.infra.db.repos.user_policies import UserPolicyRepo
 from octop.infra.db.repos.user_recovery_codes import UserRecoveryCodeRepo
 from octop.infra.db.repos.user_totp import UserTotpRepo
@@ -56,6 +57,7 @@ class RepoBundle:
 
     user_repo: UserRepo
     user_policy_repo: UserPolicyRepo
+    user_agent_pref_repo: UserAgentPrefRepo
     invite_repo: InviteRepo
     agent_repo: AgentRepo
     provider_repo: SealedProviderRepo
@@ -97,6 +99,7 @@ class RepoBundle:
             db=db,
             user_repo=UserRepo(db),
             user_policy_repo=UserPolicyRepo(db),
+            user_agent_pref_repo=UserAgentPrefRepo(db),
             invite_repo=InviteRepo(db),
             agent_repo=AgentRepo(db),
             provider_repo=SealedProviderRepo(ProviderRepo(db), secret_repo),
@@ -150,6 +153,10 @@ class SharedServices:
     @property
     def user_policy_repo(self) -> UserPolicyRepo:
         return self.repos.user_policy_repo
+
+    @property
+    def user_agent_pref_repo(self) -> UserAgentPrefRepo:
+        return self.repos.user_agent_pref_repo
 
     @property
     def invite_repo(self) -> InviteRepo:
