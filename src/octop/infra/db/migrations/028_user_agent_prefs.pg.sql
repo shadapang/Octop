@@ -1,4 +1,4 @@
--- Schema v27: per-user agent ordering + pinning (sidebar list order, cross-device).
+-- Schema v28: per-user agent ordering + pinning (sidebar list order, cross-device).
 
 CREATE TABLE IF NOT EXISTS user_agent_prefs (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -11,4 +11,4 @@ CREATE TABLE IF NOT EXISTS user_agent_prefs (
 
 CREATE INDEX IF NOT EXISTS idx_uap_user_order ON user_agent_prefs(user_id, sort_order);
 
-UPDATE _schema_version SET version = 27;
+UPDATE _schema_version SET version = 28;
