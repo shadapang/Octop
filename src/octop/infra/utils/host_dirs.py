@@ -74,15 +74,27 @@ def host_home_dir() -> Path:
     return Path(os.path.realpath(os.path.expanduser(str(Path.home()))))
 
 
+def host_workspace_root_dir() -> Path:
+    """Install root that owns the default agent workspaces (``OCTOP_HOME``).
+
+    The Windows default storage root follows this drive, so a workspace on
+    ``E:`` does not default to the process home's ``C:`` (which would leave the
+    default workspace outside the storage root).
+    """
+    from octop.infra.utils.paths import PathLayout  # noqa: PLC0415
+
+    return Path(os.path.realpath(str(PathLayout.from_env().root)))
+
+
 def host_fs_tree_root() -> str:
     """Browse-tree / UI default root for unrestricted users.
 
-    Host ``/`` on POSIX, or the home drive root (e.g. ``C:/``) on Windows.
+    Host ``/`` on POSIX, or the workspace drive root (e.g. ``E:/``) on Windows.
     Policy-restricted callers should use the jail path instead.
     """
     if os.name == "posix":
         return "/"
-    return host_path_text(Path(host_home_dir().anchor))
+    return host_path_text(Path(host_workspace_root_dir().anchor))
 
 
 def is_host_filesystem_root(root: Any) -> bool:
@@ -126,9 +138,9 @@ def host_browse_roots() -> list[str]:
     if os.name == "posix":
         return ["/"]
     roots = _ready_drive_roots()
-    # No ready drive (rare, e.g. a locked-down host) — fall back to the home
-    # anchor so the picker still has exactly one usable root.
-    return roots or [host_path_text(Path(host_home_dir().anchor))]
+    # No ready drive (rare, e.g. a locked-down host) — fall back to the
+    # workspace anchor so the picker still has exactly one usable root.
+    return roots or [host_fs_tree_root()]
 
 
 def _bwrap_on_path() -> bool:
@@ -192,7 +204,7 @@ def is_within_host_home(resolved: Path, *, home: Path | None = None) -> bool:
 
 def normalize_host_path(path: str) -> Path:
     """Canonical absolute path via ``os.path.realpath`` (CodeQL-recognized)."""
-    raw = path.strip() or ("/" if os.name == "posix" else str(Path.home().anchor))
+    raw = path.strip() or host_fs_tree_root()
     return Path(os.path.realpath(os.path.expanduser(raw)))
 
 

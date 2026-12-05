@@ -10,8 +10,10 @@ import pytest
 from octop.infra.utils.host_dirs import (
     assert_safe_host_path,
     host_browse_roots,
+    host_fs_tree_root,
     host_home_dir,
     host_jail_enforced,
+    host_workspace_root_dir,
     is_within_host_home,
     list_host_subdirs,
     mkdir_host_subdir,
@@ -71,6 +73,8 @@ def test_host_browse_roots_windows_falls_back_when_no_drive_ready(
 
     assert len(roots) == 1
     assert roots[0]
+    # The fallback is the workspace drive, not the profile drive.
+    assert roots == [host_fs_tree_root()]
 
 
 def test_host_jail_enforced_is_false_off_linux(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -399,3 +403,59 @@ def test_list_and_probe_return_posix_paths(tmp_path: Path) -> None:
     assert entries[0]["path"] == (tmp_path / "alpha").resolve().as_posix()
     probed = probe_host_root_dir(str(tmp_path))
     assert probed["path"] == tmp_path.resolve().as_posix()
+
+
+def test_host_workspace_root_dir_follows_octop_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The default storage root must follow OCTOP_HOME, not the OS profile."""
+    home = tmp_path / "os_home"
+    home.mkdir()
+    install = tmp_path / "install_root"
+    install.mkdir()
+    monkeypatch.setattr("octop.infra.utils.host_dirs.Path.home", lambda: home)
+    monkeypatch.setenv("OCTOP_HOME", str(install))
+
+    assert host_workspace_root_dir().resolve() == install.resolve()
+
+
+def test_host_fs_tree_root_windows_uses_workspace_drive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: a workspace on E: must not default to the C: profile drive."""
+    home = tmp_path / "profile_on_c"
+    home.mkdir()
+    install = tmp_path / "install_on_e"
+    install.mkdir()
+    monkeypatch.setattr("octop.infra.utils.host_dirs.Path.home", lambda: home)
+    monkeypatch.setattr("octop.infra.utils.host_dirs.os.name", "nt")
+    monkeypatch.setattr("octop.infra.utils.host_dirs.host_workspace_root_dir", lambda: install)
+    monkeypatch.setattr(
+        "octop.infra.utils.host_dirs.host_path_text",
+        lambda path: Path(path).as_posix(),
+    )
+
+    # Path.anchor is "/" on POSIX CI and "<drive>:\\" on Windows CI; either
+    # way the value must come from the workspace root, never from the profile.
+    assert host_fs_tree_root() == Path(install.anchor).as_posix()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows drive-root serialization")
+def test_host_fs_tree_root_windows_cross_drive_defaults_to_workspace_drive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Profile on C: + OCTOP_HOME on E: -> default root_dir is E:/."""
+    home = tmp_path / "profile_on_c"
+    home.mkdir()
+    monkeypatch.setattr("octop.infra.utils.host_dirs.Path.home", lambda: home)
+    monkeypatch.setattr("octop.infra.utils.host_dirs.os.name", "nt")
+    monkeypatch.setattr(
+        "octop.infra.utils.host_dirs.host_workspace_root_dir",
+        lambda: Path("E:/Agent/Octop/data"),
+    )
+    monkeypatch.setattr(
+        "octop.infra.utils.host_dirs.host_path_text",
+        lambda path: Path(path).as_posix(),
+    )
+
+    assert host_fs_tree_root() == "E:/"

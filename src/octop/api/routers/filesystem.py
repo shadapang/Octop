@@ -86,8 +86,9 @@ async def filesystem_defaults(
 ) -> dict[str, Any]:
     """Return browse-tree / default root_dir for the current user.
 
-    Unrestricted users get filesystem root; a workspace-root policy jail sets
-    both ``default_root_dir`` and ``tree_root`` to that path.
+    Unrestricted users get the host filesystem root (POSIX ``/``, the workspace
+    drive on Windows); a workspace-root policy jail sets both
+    ``default_root_dir`` and ``tree_root`` to that path.
 
     ``browse_roots`` is the *list* of tree roots the picker may show — every
     ready drive on Windows, not just the one holding the server's home
