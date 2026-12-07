@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { SlashCommandSpec } from "../../../api/modules/slash";
 import { resolveSlashIcon } from "../../../utils/slashIcons";
+import {
+  detectAutoNumbering,
+  lineAtCaret,
+  resolveExpectedNumber,
+  type AutoNumberingContext,
+} from "../../../utils/detectAutoNumbering";
 import { groupSlashByCategory } from "../../../utils/slashCategories";
 import type { SkillSpec } from "../../Agent/Skills/useSkills";
 import { useSkillDisplayName } from "../../Agent/Skills/skillDisplayNames";
@@ -68,6 +74,11 @@ interface UseSlashMentionInputParams {
   enterToSend?: boolean;
   /** Managed experts keep typed slash text, but do not open the shortcut menu. */
   slashMenuEnabled?: boolean;
+  /**
+   * 多行输入自动续序号（默认开）。传 `{ enabled: false }` 即退回原生换行。
+   * `markdownListOwner: "native"` 让英文点号让位给编辑器原生有序列表。
+   */
+  autoNumbering?: AutoNumberingContext;
 }
 
 export function useSlashMentionInput({
@@ -91,6 +102,7 @@ export function useSlashMentionInput({
   onSubmitRef,
   enterToSend = true,
   slashMenuEnabled = true,
+  autoNumbering,
 }: UseSlashMentionInputParams) {
   const skillDisplayName = useSkillDisplayName();
   const skillTokenRefs = useMemo(
@@ -493,6 +505,35 @@ export function useSlashMentionInput({
         }
       }
 
+      // 自动续序号：只挂在「产生换行」的那个键上。
+      // 桌面端 enterToSend=true 时换行键是 Shift+Enter（Enter 用于发送）；
+      // 移动端 enterToSend=false 时 Enter 本身就是换行键，因此由它触发。
+      const isNewlineKey = e.key === "Enter" && (e.shiftKey || !enterToSend);
+      if (autoNumbering?.enabled !== false && isNewlineKey) {
+        const el = textareaRef.current;
+        if (el && el.selectionStart === el.selectionEnd) {
+          const caret = el.selectionStart;
+          const { line, lineEnd } = lineAtCaret(text, caret);
+          const result = detectAutoNumbering(line, {
+            ...autoNumbering,
+            caretAtLineEnd: caret >= lineEnd,
+            expectedNumber: resolveExpectedNumber(text, caret),
+          });
+          if (result) {
+            e.preventDefault();
+            const insert = `\n${result.nextPrefix}`;
+            setText(`${text.slice(0, caret)}${insert}${text.slice(lineEnd)}`);
+            const caretAfter = caret + insert.length;
+            requestAnimationFrame(() => {
+              const node = textareaRef.current;
+              if (!node) return;
+              node.setSelectionRange(caretAfter, caretAfter);
+            });
+            return;
+          }
+        }
+      }
+
       if (enterToSend && e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         // During streaming, submit queues the message instead of sending.
@@ -500,6 +541,7 @@ export function useSlashMentionInput({
       }
     },
     [
+      autoNumbering,
       enterToSend,
       onSubmitRef,
       mentionMenuOpen,
